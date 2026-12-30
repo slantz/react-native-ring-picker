@@ -1,131 +1,137 @@
 # react-native-ring-picker
-This is the ring-shaped wheel navigator/selector component for react native with smooth native animations and infinite scroll.
 
-## View
-![Plugin Preview](./assets/gif/ring-picker-preview.gif)
+Drag the ring to scroll through a circular menu. Lift your finger to snap the nearest icon to twelve o’clock. Tap the center to choose that icon, or tap any visible icon directly.
 
-## Dependencies
-This plugin depends on the SVG icons and main ring is an SVG icon as well, so necessary module should be installed along.
+![Sharp and Smooth spinning side by side in iOS Simulator](./assets/gif/ring-picker-sharp-smooth.gif)
 
-Inside the react native project do the following
-- `npm i react-native-ring-picker --save` install the picker element
-- `npm i react-native-svg --save` install the direct dependency of react native svg, since default icon is SVG and picker accepts the collection of SVG icons
-- `cd ios` got to iOS project folder
-    - `pod install` install native packages inside iOS project folder necessary for SVG work like  `RNSVG` from `../node_modules/react-native-svg`
-    
-## API
+Watch the star leave twelve o’clock. **Sharp** gives the center a magnetic feel, then sends the star quickly down the arc. **Smooth** eases it away. Both wheels follow the same turns with a 15° focus gap.
 
-## Usage and configuration samples
-These are the props that are supported by the picker.
+## Compare the modes in iOS Simulator
 
-| Name | Type | Default | Description |
-| --- |:---:| :---:| --- |
-| `girthAngle` | number | `120` | segment of icons spread above the ring, defines left and right visible borders to contain icons | 
-| `onPress` | Function | `(iconId) => {}` | callback function that is called with clicked icon id or when ring center is clicked with id of the icon snapped to the vertical axis |
-| `iconHideOnTheBackDuration` | ms | `250` | delay in ms necessary to complete the animation of icon hiding while it moves beneath the ring to its most left or right position to make infinite scroll |
-| `icons` | React.Element, Object, string | `[{id: "action_1", title: "action_1"}, "action_2", "action_3", "action_4", "action_5"]` | collection of icons to be rendered, can be either react elements, string or objects that will render default icons |
-| `showArrowHint` | boolean | `true` | shows two-sided arrow with hint how to interact with ring, disappears on first picker integration |
-| `style` | Object | `{}` | styles of the main <View/> component usually used for picker positioning |
-| `styleIconText` | Object | `{}` | styles extending default icon title's text styles defined inside the picker |
-| `defaultIconColor` | rgb, rgba, hex string | `undefined` | styles for setting default icon's color |
-| `isExpDistCorrection` | boolean | `true` | exponential distance correction, if disabled icons will be homogeneously distant one from another |
-| `noExpDistCorrectionDegree` | number | `15` | half of angle, where vertical axis will be bisector and where no exponential distance correction is applied, helps visually stacking icons in the middle |
+The [example app](./example/App.js) imports the picker directly from this checkout. On a Mac with Xcode, an iOS Simulator runtime, CocoaPods and Node.js 24, run these commands from the repository root.
 
-### Basic default UI
+```sh
+npm ci
+npm run pods
+npm run ios
+```
 
-```jsx harmony
+For later runs, use `npm run ios`. To choose a simulator, use `npm run ios -- --simulator "iPhone 17 Pro"`. If Metro needs a separate terminal, run `npm start` there and `npm run ios -- --no-packager` in the first terminal.
+
+Drag either ring to compare **Sharp** and **Smooth** side by side. **Play comparison** starts both wheels on the star, pauses at the selected focus gap and again one degree beyond it, then finishes a single step. Try 15° first and watch the star as it leaves the center. Turn **Link wheels** off to drag each independently. **Reset** recenters both wheels and keeps your gap setting.
+
+## Using this branch
+
+This branch uses hooks and React Native’s built-in `PanResponder` and `Animated` APIs. The wheel and icons use angular springs written in JavaScript. The only other runtime peer is `react-native-svg`, which draws the ring and the default icons.
+
+The development setup uses React 19.3.1, React Native 0.89.1 and react-native-svg 15.16.2. See [package.json](./package.json) for the peer ranges. The comparison above was recorded in iOS Simulator. The examples below show the original release.
+
+To try the changes in a separate app before publication, run `npm pack` in this checkout. Install the resulting tarball in a React Native app with compatible React and React Native versions.
+
+```sh
+npm install /path/to/react-native-ring-picker-1.2.7.tgz react-native-svg@15
+```
+
+For iOS projects using CocoaPods, run `pod install` in the app’s `ios` directory and rebuild the app.
+
+```jsx
+import {ReactNativeRingPicker} from "react-native-ring-picker";
+
+export function Menu({onChoose}) {
+    return (
+        <ReactNativeRingPicker
+            icons={["home", "payments", "search", "profile", "settings"]}
+            onPress={onChoose}
+            styleIconText={{fontWeight: "bold"}}
+        />
+    );
+}
+```
+
+The example starts on `"search"`. Dragging changes the focused icon. Only a press calls `onChoose`, with the icon ID.
+
+![Original ring picker preview](./assets/gif/ring-picker-preview.gif)
+
+## Motion
+
+- **`mode="sharp"` (default)** preserves the original fast fall away from the focused icon. With the default gap, moving from 15° to 16° changes the icon’s target from 15° to about 29.93°. The spring animates the whole distance along the circle.
+- **`mode="smooth"`** gradually introduces the extra spacing outside the gap. At 16° on the default arc, the target is about 16.48°.
+- **`isExpDistCorrection={false}`** overrides either mode and keeps the original uncorrected, whole-degree spacing.
+
+Both modes use the same snap points. Change `noExpDistCorrectionDegree` to adjust the half-width of the central zone. For example, `5` leaves 5° on each side of twelve o’clock uncorrected.
+
+```jsx
+<ReactNativeRingPicker mode="smooth" noExpDistCorrectionDegree={5} />
+```
+
+The wheel supports accessibility increment and decrement actions. When the system’s reduced motion setting is enabled, the picker moves directly to its targets and skips the wrap delay.
+
+## Props
+
+| Prop | Default | Description |
+| --- | --- | --- |
+| `icons` | `"action_1"` through `"action_5"` | Array of strings, objects or React elements. The middle item starts in focus. |
+| `onPress` | No action | Receives the pressed icon’s ID or the focused ID for a center press. |
+| `mode` | `"sharp"` | Choose `"sharp"` or `"smooth"` for the motion outside the focus zone. |
+| `isExpDistCorrection` | `true` | Enables extra spacing outside the focus zone. |
+| `noExpDistCorrectionDegree` | `15` | Half-width of the focus zone in degrees. |
+| `girthAngle` | `120` | Total arc in degrees before icons wrap, up to 360°. |
+| `iconHideOnTheBackDuration` | `250` | Milliseconds an icon stays hidden when wrapping to the other side. Use `0` for immediate wrapping. |
+| `showArrowHint` | `true` | Show the arrow until the first drag or accessibility adjustment. |
+| `defaultIconColor` | `"#5795D0"` | Fill color for the built-in circle icon. |
+| `style` | — | Style for the outer view. |
+| `styleIconText` | — | Style for the label under each icon. |
+
+## Custom icons
+
+Strings provide both the ID and the label. An object such as `{id: "pay", title: "Pay a bill"}` uses the built-in circle. Its title defaults to its ID, and a missing ID defaults to `"default"`.
+
+React elements supply their own artwork. Their `id` and `title` each fall back to the lowercased component name when available. Give each item a stable, unique ID so the selection survives reordering and works with minified component names.
+
+```jsx
 <ReactNativeRingPicker
-    girthAngle={120}
-    iconHideOnTheBackDuration={300}
-    styleIconText={{fontWeight: 'bold'}}
+    icons={[
+        {id: "home", title: "Home"},
+        <PaymentCard id="payments" title="Payments" />,
+        "profile",
+        <Search id="search" title="Find" color="#F88DFF" />,
+        "settings"
+    ]}
+    onPress={onChoose}
 />
 ```
 
-whereas in this example 5 default icons are used from the react-native-ring-picker plugin itself.
+![Custom icons](./assets/gif/ring-picker-custom-icons.gif)
 
-![Basic Preview](./assets/gif/ring-picker-basic-preview-black.gif)
+### Three icons across a 90° arc
 
-### Picker with custom icons with configurable ids and titles
-
-```jsx harmony
+```jsx
 <ReactNativeRingPicker
-    icons={[{id: "custom_id_1", title: "custom title 1"}, <PaymentCard id={"payments"}/>, "action_3", <Search title={"find"} color={"#F88DFF"}/>, "action_5"]}
-    girthAngle={120}
-    iconHideOnTheBackDuration={300}
-    onPress={(iconId) => someExternalIdSelection(iconId)}
-    styleIconText={{fontWeight: "bold"}}
-    style={{flex: 0, marginTop: 0}}/>
-/>
-```
-
-where as in this example custom icons are sent into the picker. Picker accepts:
-- either strings, which value would be converted into ids and title
-- or objects with properties like id or title. If no id is passed - "default" will be used. If no title is passed id will be used.
-- or react elements, basically any element can be used but I suggest SVG ones.
-
-![Ring picker custom icons](./assets/gif/ring-picker-custom-icons.gif)
-
-### Picker with 3 custom icons and 90 girth angle.
-
-```jsx harmony
-<ReactNativeRingPicker
-    icons={[<PaymentCard id={"payments"} title={"Your payments"}/>, {"id": "default", "title": "Default action"}, <Search title={"find"} color={"#F88DFF"}/>]}
+    icons={[
+        <PaymentCard id="payments" title="Your payments" />,
+        {id: "default", title: "Default action"},
+        <Search id="search" title="Find" />
+    ]}
     girthAngle={90}
-    onPress={(iconId) => someExternalIdSelection(iconId)}
     showArrowHint={false}
+    onPress={onChoose}
 />
 ```
 
-whereas in this example 3 custom icons are used:
-- <PaymentCard/> uses custom id and title
-- {id, title} object uses custom id and title but default icon provided by the ring picker
-- <Search/> uses custom title and the component name is used as an id by default (search) 
+![Three custom icons](./assets/gif/ring-picker-3-custom-icons.gif)
 
-![Ring picker 3 custom icons](./assets/gif/ring-picker-3-custom-icons.gif)
+### Spacing examples
 
-### Exponential distance correction is disabled
+| Default | `isExpDistCorrection={false}` | `noExpDistCorrectionDegree={5}` |
+| --- | --- | --- |
+| ![Default spacing](./assets/gif/ring-picker-basic-preview-black.gif) | ![Even spacing](./assets/gif/ring-picker-is-exp-dist-corr.gif) | ![Narrow focus zone](./assets/gif/ring-picker-exp-dist-corr-angle.gif) |
 
-```jsx harmony
-<ReactNativeRingPicker
-    icons={[
-        <PaymentCard id={"payments"} title={"Your payments"}/>,
-        <Profile/>,
-        <Search title={"find"} color={"#F88DFF"}/>,
-        <Family/>,
-        <Health title={"Activity"}/>
-    ]}
-    girthAngle={120}
-    onPress={(iconId) => setChosenId(iconId)}
-    style={{flex: 0, marginTop: 0}}
-    defaultIconColor={"#ffccec"}
-    isExpDistCorrection={false}
-/>
+## Development
+
+Use Node.js 24.3 or later in the 24.x line to match CI.
+
+```sh
+npm ci
+npm test
+npm run lint
 ```
-
-where `isExpDistCorrection={false}` disables any exponential distance between icons making it homogeneous.
-
-![Ring picker is exponential distance correction](./assets/gif/ring-picker-is-exp-dist-corr.gif)
-
-### Custom angle gap to disable exponential distance correction near the vertical axis
-
-```jsx harmony
-<ReactNativeRingPicker
-    icons={[
-        <PaymentCard id={"payments"} title={"Your payments"}/>,
-        <Profile/>,
-        <Search title={"find"} color={"#F88DFF"}/>,
-        <Family/>,
-        <Health title={"Activity"}/>
-    ]}
-    girthAngle={120}
-    onPress={(iconId) => setChosenId(iconId)}
-    style={{flex: 0, marginTop: 0}}
-    defaultIconColor={"#ffccec"}
-    noExpDistCorrectionDegree={5}
-/>
-```
-
-![Ring picker exponential distance custom correction angle](./assets/gif/ring-picker-exp-dist-corr-angle.gif)
-
-where `noExpDistCorrectionDegree={5}` sets the range of 265°-275° where no exponential distance correction is applied,
-this creates visual effect of icons stacking near the vertical axis.
