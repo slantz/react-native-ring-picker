@@ -1,12 +1,9 @@
-import React from "react";
-import PropTypes from "prop-types";
-
 import Svg,{
     G,
     Path
 } from "react-native-svg";
 
-export const Circle = ({color}) => (
+export const Circle = ({color = "#5795D0"}) => (
     <Svg width="100%" height="100%" viewBox="0 0 953.85 953.85">
         <G id="layer_2" data-name="layer 2">
             <G id="layer_1-2" data-name="layer 1">
@@ -16,11 +13,3 @@ export const Circle = ({color}) => (
         </G>
     </Svg>
 );
-
-Circle.propTypes = {
-    color: PropTypes.string
-};
-
-Circle.defaultProps = {
-    color: "#5795D0"
-};
